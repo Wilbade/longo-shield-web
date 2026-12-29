@@ -436,7 +436,7 @@ ON afiliados_produtos FOR SELECT TO anon, authenticated USING (true);
 
 ### 4.3 Controle Remoto Mobile (`/karaoke/index.html` & `js/celular-app.js`)
 - Entrada via QR Code ou código manual, com apelido e selfie opcional comprimida em WebP (< 80KB) via HTML5 Canvas para o bucket `karaoke-selfies`.
-- Catálogo inicial curado com **72 clássicos verificados (`embeddable = true`)** em 8 gêneros + **Busca ao vivo no YouTube** via Edge Function `karaoke-busca-yt` (cache de 7 dias em `karaoke_cache_busca`) + **colar link direto do YouTube** (atualização cirúrgica de `#listaResultados` e trava `usuarioEstaDigitando()` para nunca fechar o teclado mobile).
+- Catálogo inicial curado com **clássicos verificados (`embeddable = true`)** em 8 gêneros (Sertanejo, Pagode, Rock Nacional, Rock Internacional, MPB, Pop, Anos 80/90 e Infantil) + **Busca ao vivo no YouTube** via Edge Function `karaoke-busca-yt` (cache de 7 dias em `karaoke_cache_busca`) + **colar link direto do YouTube** (atualização cirúrgica de `#listaResultados` e trava `usuarioEstaDigitando()` para nunca fechar o teclado mobile).
 - Fila justa por **rodadas (round-robin)** calculada atomicamente via RPC `karaoke_adicionar_pedido`, com suporte a **duplas/duetos**.
 - Reações ao vivo (`🙈 😂 🙂 👏 ❤️`) + 10 stickers animados enviados direto para a TV + ícones SVG na barra de navegação inferior.
 - Painel exclusivo do **Anfitrião**: Play/Pause, Pular, `-10s` / `+10s`, Segurar contagem de 15s, Subir/Remover pedidos, Trancar fila, Remover participantes, Compartilhar link de convite e Encerrar festa.

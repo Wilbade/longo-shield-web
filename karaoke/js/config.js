@@ -29,9 +29,9 @@
     'Sertanejo',
     'Pagode',
     'Rock Nacional',
+    'Rock Internacional',
     'MPB',
     'Pop',
-    'Gospel',
     'Anos 80/90',
     'Infantil',
   ];
