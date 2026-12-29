@@ -511,8 +511,10 @@
     estado.erroVideoMsg =
       'O YouTube bloqueou este vídeo (código ' + codigo + '). Pulando para a próxima sem atrapalhar a festa!';
     render();
-    // Marca vídeo no catálogo como não embeddable se existir
-    supabase.from('karaoke_catalogo').update({ embeddable: false }).eq('video_id', atual.video_id).then(function () {});
+    // Só desativa no catálogo se for bloqueio definitivo do YouTube (100/101/150), nunca por timeout/rede
+    if (codigo === 100 || codigo === 101 || codigo === 150) {
+      supabase.from('karaoke_catalogo').update({ embeddable: false }).eq('video_id', atual.video_id).then(function () {});
+    }
     setTimeout(async function () {
       estado.erroVideoMsg = null;
       await supabase.rpc('karaoke_finalizar_musica', {
@@ -602,22 +604,23 @@
     }
   }
 
+  var timerYtMonitor = null;
+
   function iniciarLoops() {
     clearInterval(timerTick);
+    clearInterval(timerYtMonitor);
     clearInterval(timerSync);
     clearInterval(timerTop3);
 
-    // Loop de 1s: contagem regressiva de chamada, monitor YouTube, animação de suspense
+    // Loop rápido (350ms): somente contagem de 15s e animação de suspense (não roda durante o vídeo!)
     timerTick = setInterval(function () {
       if (estado.tela !== 'festa' || !estado.festa) return;
 
-      // Atualiza tela durante suspense (roleta / termômetro)
       if (estado.notaEmExibicao && !estado.notaEmExibicao.revelada) {
         render();
         return;
       }
 
-      // Contagem regressiva da chamada de 15s
       if (estado.festa.estado === 'ativa' && estado.festa.fase_palco === 'chamando') {
         var seg = segundosChamadaRestantes();
         if (seg <= 0 && !estado.festa.segurando && !estado.notaEmExibicao) {
@@ -625,57 +628,61 @@
         } else {
           render();
         }
-        return;
-      }
-
-      // Monitor do YouTube Player (anúncio / autoplay bloqueado / travamento)
-      if (estado.festa.fase_palco === 'tocando' && ytPlayer && ytPronto && estado.videoCarregadoPedidoId) {
-        try {
-          var st = ytPlayer.getPlayerState();
-          var tempo = ytPlayer.getCurrentTime() || 0;
-
-          if (st === 0) {
-            aoTerminarVideo();
-            return;
-          }
-
-          if (!estado.videoComecou && (st === -1 || st === 5)) {
-            estado.ticksParadoSemIniciar += 1;
-            if (estado.ticksParadoSemIniciar >= 4 && !estado.pedirOkPlay) {
-              estado.pedirOkPlay = true;
-              render();
-            }
-          } else {
-            estado.ticksParadoSemIniciar = 0;
-          }
-
-          if (st === 1) {
-            var avancou = estado.ultimoTempoYt !== null && tempo > estado.ultimoTempoYt + 0.2;
-            estado.ultimoTempoYt = tempo;
-            if (avancou) {
-              var mudou = !estado.videoComecou || estado.videoAnuncio || estado.pedirOkPlay;
-              estado.videoComecou = true;
-              estado.videoAnuncio = false;
-              estado.pedirOkPlay = false;
-              estado.ticksParadoAnuncio = 0;
-              estado.ticksCarregando = 0;
-              if (mudou) render();
-            } else {
-              estado.ticksParadoAnuncio += 1;
-              if (estado.ticksParadoAnuncio >= 2 && !estado.videoAnuncio) {
-                estado.videoAnuncio = true;
-                render();
-              }
-            }
-          } else if (st === 3) {
-            estado.ticksCarregando += 1;
-            if (estado.ticksCarregando >= 55) {
-              aoErroVideo('timeout');
-            }
-          }
-        } catch (e) {}
       }
     }, 350);
+
+    // Monitor leve do YouTube Player (1x por segundo — zero sobrecarga ou falsos disparos)
+    timerYtMonitor = setInterval(function () {
+      if (estado.tela !== 'festa' || !estado.festa) return;
+      if (estado.festa.fase_palco !== 'tocando' || !ytPlayer || !ytPronto || !estado.videoCarregadoPedidoId) return;
+
+      try {
+        var st = ytPlayer.getPlayerState();
+        var tempo = ytPlayer.getCurrentTime() || 0;
+
+        if (st === 0) {
+          aoTerminarVideo();
+          return;
+        }
+
+        if (!estado.videoComecou && (st === -1 || st === 5)) {
+          estado.ticksParadoSemIniciar += 1;
+          if (estado.ticksParadoSemIniciar >= 4 && !estado.pedirOkPlay) {
+            estado.pedirOkPlay = true;
+            render();
+          }
+        } else {
+          estado.ticksParadoSemIniciar = 0;
+        }
+
+        if (st === 1) {
+          var avancou = estado.ultimoTempoYt !== null && tempo > estado.ultimoTempoYt + 0.25;
+          estado.ultimoTempoYt = tempo;
+          estado.ticksCarregando = 0;
+          if (avancou) {
+            var mudou = !estado.videoComecou || estado.videoAnuncio || estado.pedirOkPlay;
+            estado.videoComecou = true;
+            estado.videoAnuncio = false;
+            estado.pedirOkPlay = false;
+            estado.ticksParadoAnuncio = 0;
+            if (mudou) render();
+          } else if (!estado.videoComecou) {
+            // Anúncio pre-roll antes da música começar: aguarda 3s reais parado em st=1
+            estado.ticksParadoAnuncio += 1;
+            if (estado.ticksParadoAnuncio >= 3 && !estado.videoAnuncio) {
+              estado.videoAnuncio = true;
+              render();
+            }
+          }
+        } else if (st === 3 && !estado.videoComecou) {
+          // Só considera travado se nunca chegou a iniciar após 60 segundos reais
+          estado.ticksCarregando += 1;
+          if (estado.ticksCarregando >= 60) {
+            aoErroVideo('timeout');
+          }
+        }
+      } catch (e) {}
+    }, 1000);
 
     // Fallback de sincronização a cada 15s (Realtime já entrega em tempo real; diff evita re-render ocioso)
     timerSync = setInterval(function () {
