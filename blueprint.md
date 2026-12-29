@@ -426,20 +426,21 @@ ON afiliados_produtos FOR SELECT TO anon, authenticated USING (true);
 - **Isolamento Estrito**: Todo o código vive exclusivamente em `/karaoke/`, com tabelas dedicadas `karaoke_*`, bucket isolado `karaoke-selfies` e Edge Function `karaoke-busca-yt`.
 
 ### 4.2 Palco da TV (`/karaoke/tv.html` & `js/tv-app.js`)
+- Identidade visual autoral **"Cartaz de Bar / Letreiro de Palco"** (`Anton` + `Archivo` + `Space Mono`, tinta escura `#16120f`, papel creme `#f1e7d2`, vermelho tomate `#e2432f`, mostarda `#f0b429`, sombras duras deslocadas, fileira de lâmpadas de letreiro e microfone retrô chapado em SVG).
 - Palco virtual `960×540` com auto-escala proporcional, suporte ao controle remoto (setas ↑↓ + OK/Enter), `Fullscreen` e `WakeLock`.
 - Fallback ES5 puro (`karaoke/tv-antiga.js`) para Smart TVs com navegadores legados.
-- QR Code client-side (`js/qr.js`) para definir anfitrião (`?c=TOKEN`), convidar amigos (`?s=CODIGO`) e trocar o anfitrião sem perder fila ou notas.
-- Player oficial YouTube IFrame (`youtube-nocookie.com`) com **detector de intervalo comercial** e **auto-recuperação de erro 101/150** (marca o vídeo no catálogo e avança a fila sem travar a festa).
-- Sincronização via **Supabase Realtime** (`postgres_changes` + `broadcast` para emojis flutuantes ao vivo, stickers animados na TV e comandos `±10s`) com fallback de sincronização a cada 6s.
+- QR Code client-side com cache em memória (`js/qr.js`) para definir anfitrião (`?c=TOKEN`), convidar amigos (`?s=CODIGO`) e trocar o anfitrião sem perder fila ou notas.
+- Player oficial YouTube IFrame (`www.youtube.com` para liberação de autoplay com som via MEI do navegador) com disparo automático em estado `CUED`, **detector de intervalo comercial** e **auto-recuperação de erro 101/150**.
+- Sincronização via **Supabase Realtime** (`postgres_changes` + `broadcast` para emojis flutuantes ao vivo, stickers animados na TV e comandos `±10s`), com diff de snapshot (zero re-renderização ociosa durante o vídeo) e fallback de 15s.
 - Sistema de notas pela plateia (`60` a `100`) com 2 modos alternados de suspense de 5s (**Roleta + Rufar de Tambores** e **Termômetro de Emojis**), confete em notas ≥ 90, efeitos sonoros sintetizados via **Web Audio API** (`js/audio-fx.js`) e **Pódio Top 3** (rotativo na fila vazia e definitivo no encerramento).
 
 ### 4.3 Controle Remoto Mobile (`/karaoke/index.html` & `js/celular-app.js`)
 - Entrada via QR Code ou código manual, com apelido e selfie opcional comprimida em WebP (< 80KB) via HTML5 Canvas para o bucket `karaoke-selfies`.
-- Catálogo inicial curado com **72 clássicos verificados (`embeddable = true`)** em 8 gêneros + **Busca ao vivo no YouTube** via Edge Function `karaoke-busca-yt` (cache de 7 dias em `karaoke_cache_busca`) + **colar link direto do YouTube**.
+- Catálogo inicial curado com **72 clássicos verificados (`embeddable = true`)** em 8 gêneros + **Busca ao vivo no YouTube** via Edge Function `karaoke-busca-yt` (cache de 7 dias em `karaoke_cache_busca`) + **colar link direto do YouTube** (atualização cirúrgica de `#listaResultados` e trava `usuarioEstaDigitando()` para nunca fechar o teclado mobile).
 - Fila justa por **rodadas (round-robin)** calculada atomicamente via RPC `karaoke_adicionar_pedido`, com suporte a **duplas/duetos**.
-- Reações ao vivo (`🙈 😂 🙂 👏 ❤️`) + 10 stickers animados enviados direto para a TV.
+- Reações ao vivo (`🙈 😂 🙂 👏 ❤️`) + 10 stickers animados enviados direto para a TV + ícones SVG na barra de navegação inferior.
 - Painel exclusivo do **Anfitrião**: Play/Pause, Pular, `-10s` / `+10s`, Segurar contagem de 15s, Subir/Remover pedidos, Trancar fila, Remover participantes, Compartilhar link de convite e Encerrar festa.
-- Gerador de **Card PNG (`1080×1920`)** para WhatsApp/Stories de qualquer nota ou do 1º lugar do Pódio.
+- Gerador de **Card PNG (`1080×1920`)** estilo cartaz/ingresso para WhatsApp/Stories de qualquer nota ou do 1º lugar do Pódio.
 
 ### 4.4 Backend Supabase (`supabase/schema_karaoke.sql` & `supabase/functions/karaoke-busca-yt/index.ts`)
 - Tabelas: `karaoke_festas`, `karaoke_pessoas`, `karaoke_pedidos`, `karaoke_catalogo`, `karaoke_cache_busca` (RLS ativo; `karaoke_cache_busca` restrita a `service_role`).

@@ -42,6 +42,8 @@
     ultimoPedidoChamadoId: null,
     // Player YouTube
     videoCarregadoPedidoId: null,
+    videoPausadoLocal: false,
+    ultimaAssinaturaSnapshot: '',
     videoComecou: false,
     videoAnuncio: false,
     pedirOkPlay: false,
@@ -122,7 +124,6 @@
         ytPlayer = new YT.Player('ytPlayerMount', {
           width: '100%',
           height: '100%',
-          host: 'https://www.youtube-nocookie.com',
           playerVars: {
             autoplay: 1,
             controls: 1,
@@ -131,6 +132,7 @@
             playsinline: 1,
             iv_load_policy: 3,
             modestbranding: 1,
+            origin: global.location.origin,
           },
           events: {
             onReady: function () {
@@ -140,6 +142,9 @@
             onStateChange: function (ev) {
               if (ev.data === 0) {
                 aoTerminarVideo();
+              } else if (ev.data === 5 && estado.festa && estado.festa.fase_palco === 'tocando') {
+                // Se o vídeo ficou apenas "cued" (enfileirado), força o play automático
+                try { ytPlayer.unMute(); ytPlayer.playVideo(); } catch (e) {}
               }
             },
             onError: function (ev) {
@@ -156,7 +161,18 @@
       if (!ytPlayer || !ytPronto) return;
       try {
         ytPlayer.unMute();
+        ytPlayer.setVolume(100);
         ytPlayer.loadVideoById(videoId);
+        setTimeout(function () {
+          try {
+            if (!ytPlayer || !ytPronto) return;
+            var st = ytPlayer.getPlayerState();
+            if (st === -1 || st === 5 || st === 2) {
+              ytPlayer.unMute();
+              ytPlayer.playVideo();
+            }
+          } catch (e) {}
+        }, 350);
       } catch (e) {}
     });
   }
@@ -239,7 +255,7 @@
   }
 
   function mostrarConfeteHtml() {
-    var cores = ['#f6d438', '#38e8ff', '#ff6b8b', '#4ee39c', '#a78bfa'];
+    var cores = ['#f0b429', '#e2432f', '#f1e7d2', '#2f8f83', '#d99c14'];
     var html = '<div class="confete" aria-hidden="true">';
     for (var i = 0; i < 28; i += 1) {
       var left = (i * 37) % 100;
@@ -332,8 +348,29 @@
       iniciarAnimacaoNota(un);
     }
 
-    sincronizarPlayerComEstado();
+    // Evita re-renderizar o DOM da TV se nada mudou no snapshot (zero travadas durante o vídeo!)
+    var assinatura = [
+      festaNova.estado,
+      festaNova.nome,
+      festaNova.anfitriao_id,
+      festaNova.codigo_comando,
+      festaNova.fila_trancada,
+      festaNova.pedido_atual_id,
+      festaNova.fase_palco,
+      festaNova.segurando,
+      festaNova.ultima_nota_json ? festaNova.ultima_nota_json.pedidoId : '',
+      estado.pessoas.length,
+      estado.pedidos.map(function (p) { return p.id + ':' + p.status + ':' + p.rodada; }).join(','),
+    ].join('|');
+
+    if (assinatura === estado.ultimaAssinaturaSnapshot) {
+      return;
+    }
+    estado.ultimaAssinaturaSnapshot = assinatura;
+
+    // Renderiza primeiro para tornar o container do vídeo visível ANTES de chamar loadVideoById
     render();
+    sincronizarPlayerComEstado();
   }
 
   function iniciarAnimacaoNota(notaObj) {
@@ -413,6 +450,7 @@
     // Fase tocando ou pausado
     if (estado.videoCarregadoPedidoId !== atual.id) {
       estado.videoCarregadoPedidoId = atual.id;
+      estado.videoPausadoLocal = false;
       estado.videoComecou = false;
       estado.videoAnuncio = false;
       estado.pedirOkPlay = false;
@@ -423,9 +461,11 @@
       estado.finalizandoPedidoId = null;
       estado.emojisMusicaAtual = { '🙈': 0, '😂': 0, '🙂': 0, '👏': 0, '❤️': 0 };
       tocarVideo(atual.video_id);
-    } else if (fase === 'pausado') {
+    } else if (fase === 'pausado' && !estado.videoPausadoLocal) {
+      estado.videoPausadoLocal = true;
       pausarVideo();
-    } else if (fase === 'tocando') {
+    } else if (fase === 'tocando' && estado.videoPausadoLocal) {
+      estado.videoPausadoLocal = false;
       continuarVideo();
     }
   }
@@ -436,6 +476,11 @@
     if (estado.notaEmExibicao) return; // Aguarda terminar revelação da nota anterior!
 
     var pid = estado.festa.pedido_atual_id;
+    estado.festa.fase_palco = 'tocando';
+    estado.festa.chamada_ate = null;
+    render();
+    sincronizarPlayerComEstado();
+
     await supabase.from('karaoke_pedidos').update({ status: 'tocando' }).eq('id', pid);
     await supabase
       .from('karaoke_festas')
@@ -632,12 +677,12 @@
       }
     }, 350);
 
-    // Fallback de sincronização a cada 6s (proteção contra queda silenciosa de Wi-Fi em Smart TV)
+    // Fallback de sincronização a cada 15s (Realtime já entrega em tempo real; diff evita re-render ocioso)
     timerSync = setInterval(function () {
       if (estado.tela === 'festa' && estado.festa) {
         carregarEstadoFesta(estado.festa.id);
       }
-    }, 6000);
+    }, 15000);
 
     // Alterna QR de entrada com Top 3 quando a fila está vazia
     timerTop3 = setInterval(function () {

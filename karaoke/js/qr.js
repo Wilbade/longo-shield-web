@@ -278,8 +278,8 @@
       }
       return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size +
-        '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#ffffff"/>' +
-        '<path d="' + d + '" fill="#050816"/></svg>'
+        '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#f1e7d2"/>' +
+        '<path d="' + d + '" fill="#16120f"/></svg>'
       );
     };
     return _this;
@@ -490,13 +490,18 @@
     };
   }
 
+  var _qrCache = {};
   global.WilQR = {
     svg: function (texto) {
       if (!texto) return '';
+      var key = String(texto);
+      if (_qrCache[key]) return _qrCache[key];
       var qr = qrcode(0, 'M');
-      qr.addData(String(texto));
+      qr.addData(key);
       qr.make();
-      return qr.createSvgTag(6, 12);
+      var svg = qr.createSvgTag(6, 12);
+      _qrCache[key] = svg;
+      return svg;
     },
   };
 })(window);

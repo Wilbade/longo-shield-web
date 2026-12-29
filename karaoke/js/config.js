@@ -110,53 +110,69 @@
       });
   }
 
-  // Mascote SVG exclusivo do Wil Karaokê (microfone neon expressivo)
+  // Ilustração própria: microfone retrô chapado (sem rostinho, sem brilho)
   function gerarMascoteSvg(pose) {
     var p = pose || 'heroi';
-    var corBrilho = '#38e8ff';
-    var olhos = '<circle cx="52" cy="60" r="4.5" fill="#050816"/><circle cx="76" cy="60" r="4.5" fill="#050816"/>';
-    var boca = '<path d="M52 74 Q64 85 76 74" stroke="#050816" stroke-width="4.5" stroke-linecap="round" fill="none"/>';
-    var extra = '';
+    var INK = '#16120f';
+    var PAPER = '#f1e7d2';
+    var RED = '#e2432f';
+    var MUSTARD = '#f0b429';
+    var TEAL = '#2f8f83';
 
-    if (p === 'timido') {
-      corBrilho = '#a78bfa';
-      boca = '<path d="M55 76 Q64 72 73 76" stroke="#050816" stroke-width="4" stroke-linecap="round" fill="none"/>';
-      extra = '<circle cx="44" cy="69" r="5" fill="#ff7aa8" opacity="0.7"/><circle cx="84" cy="69" r="5" fill="#ff7aa8" opacity="0.7"/>';
-    } else if (p === 'comemorando' || p === 'cem' || p === 'alta') {
-      corBrilho = '#f6d438';
-      olhos = '<path d="M46 60 Q52 53 58 60" stroke="#050816" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 60 Q76 53 82 60" stroke="#050816" stroke-width="4" stroke-linecap="round" fill="none"/>';
-      boca = '<path d="M49 71 Q64 88 79 71 Z" fill="#050816"/>';
-      extra = '<text x="16" y="34" font-size="22">✨</text><text x="94" y="34" font-size="22">🎶</text>';
-    } else if (p === 'trofeu') {
-      corBrilho = '#f6d438';
-      olhos = '<path d="M46 60 Q52 54 58 60" stroke="#050816" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 60 Q76 54 82 60" stroke="#050816" stroke-width="4" stroke-linecap="round" fill="none"/>';
-      extra = '<text x="48" y="26" font-size="28">👑</text>';
+    var faixa = RED;
+    var corpo = MUSTARD;
+    var fundo = '';
+    var extra = '';
+    var giro = 0;
+
+    if (p === 'comemorando' || p === 'cem' || p === 'alta' || p === 'trofeu') {
+      fundo = '<polygon points="64,2 74,22 96,12 92,36 118,38 100,56 120,74 96,78 102,102 80,92 64,112 48,92 26,102 32,78 8,74 28,56 10,38 36,36 32,12 54,22" fill="' + RED + '" opacity="0.9"/>';
+      faixa = MUSTARD;
+      corpo = PAPER;
+      if (p === 'trofeu') {
+        extra = '<polygon points="44,10 52,0 64,8 76,0 84,10 80,18 48,18" fill="' + MUSTARD + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>';
+      }
+    } else if (p === 'timido') {
+      giro = -9;
+      faixa = TEAL;
+      extra = '<circle cx="104" cy="30" r="3.5" fill="' + PAPER + '"/><circle cx="112" cy="22" r="2.5" fill="' + PAPER + '" opacity=".7"/>';
     } else if (p === 'suspense') {
-      corBrilho = '#ff8a6b';
-      olhos = '<circle cx="52" cy="60" r="6" fill="#050816"/><circle cx="76" cy="60" r="6" fill="#050816"/><circle cx="54" cy="58" r="2" fill="#fff"/><circle cx="78" cy="58" r="2" fill="#fff"/>';
-      boca = '<ellipse cx="64" cy="76" rx="7" ry="5" fill="#050816"/>';
-    } else if (p === 'baixa' || p === 'pensando') {
-      corBrilho = '#fb923c';
-      boca = '<path d="M53 78 Q64 70 75 78" stroke="#050816" stroke-width="4" stroke-linecap="round" fill="none"/>';
-      extra = '<text x="92" y="34" font-size="22">😅</text>';
+      extra =
+        '<path d="M14 30 l12 8 M10 52 h14 M14 74 l12 -8" stroke="' + MUSTARD + '" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M114 30 l-12 8 M118 52 h-14 M114 74 l-12 -8" stroke="' + MUSTARD + '" stroke-width="4" stroke-linecap="round"/>';
+    } else if (p === 'pensando' || p === 'baixa' || p === 'media') {
+      giro = p === 'baixa' ? 8 : 0;
+      faixa = p === 'media' ? TEAL : RED;
+      extra = '<text x="98" y="38" font-family="Anton, Impact, sans-serif" font-size="34" fill="' + MUSTARD + '">' + (p === 'media' ? '!' : '?') + '</text>';
     } else if (p === 'sem-voto') {
-      corBrilho = '#94a3b8';
-      boca = '<line x1="54" y1="75" x2="74" y2="75" stroke="#050816" stroke-width="4" stroke-linecap="round"/>';
-      extra = '<text x="92" y="36" font-size="22">🦗</text>';
+      faixa = '#6b6055';
+      corpo = '#a89a86';
+      extra = '<text x="92" y="34" font-family="Space Mono, monospace" font-size="15" font-weight="700" fill="' + PAPER + '" opacity=".75">zzz</text>';
     } else {
-      extra = '<text x="94" y="36" font-size="22">🎵</text>';
+      extra =
+        '<path d="M102 30 q9 16 0 32" stroke="' + MUSTARD + '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M112 22 q14 24 0 48" stroke="' + MUSTARD + '" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/>' +
+        '<path d="M26 30 q-9 16 0 32" stroke="' + MUSTARD + '" stroke-width="4" fill="none" stroke-linecap="round"/>';
     }
+
+    var grade =
+      '<rect x="38" y="16" width="52" height="62" rx="26" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="4"/>' +
+      '<g stroke="' + INK + '" stroke-width="2.5" opacity=".5">' +
+      '<line x1="50" y1="27" x2="78" y2="27"/><line x1="43" y1="36" x2="85" y2="36"/>' +
+      '<line x1="41" y1="45" x2="87" y2="45"/><line x1="41" y1="54" x2="87" y2="54"/>' +
+      '<line x1="43" y1="63" x2="85" y2="63"/><line x1="64" y1="18" x2="64" y2="76"/></g>';
 
     return (
       '<svg class="mascote-svg" viewBox="0 0 128 148" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      '<defs><radialGradient id="mg_' + p + '" cx="35%" cy="28%" r="75%">' +
-      '<stop offset="0%" stop-color="#ffffff"/><stop offset="65%" stop-color="#e5ecff"/><stop offset="100%" stop-color="' + corBrilho + '"/></radialGradient></defs>' +
-      '<ellipse cx="64" cy="138" rx="34" ry="7" fill="rgba(0,0,0,0.45)"/>' +
-      '<rect x="54" y="96" width="20" height="34" rx="10" fill="#1e293b" stroke="' + corBrilho + '" stroke-width="3"/>' +
-      '<rect x="42" y="124" width="44" height="10" rx="5" fill="#334155"/>' +
-      '<rect x="30" y="22" width="68" height="80" rx="34" fill="url(#mg_' + p + ')" stroke="' + corBrilho + '" stroke-width="4"/>' +
-      '<line x1="36" y1="42" x2="92" y2="42" stroke="rgba(5,8,22,0.14)" stroke-width="3" stroke-linecap="round"/>' +
-      olhos + boca + extra +
+      fundo +
+      '<g transform="rotate(' + giro + ' 64 140)">' +
+      grade +
+      '<rect x="34" y="74" width="60" height="12" rx="2" fill="' + faixa + '" stroke="' + INK + '" stroke-width="4"/>' +
+      '<path d="M44 86 H84 L75 114 H53 Z" fill="' + corpo + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
+      '<rect x="59" y="114" width="10" height="18" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="38" y="130" width="52" height="10" rx="2" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="3"/>' +
+      '</g>' +
+      extra +
       '</svg>'
     );
   }

@@ -178,7 +178,21 @@
       mostrarToast('🎤 É A SUA VEZ! Vai pro palco!');
     }
 
+    // Não recria o DOM inteiro se o usuário estiver digitando (evita fechar o teclado do celular!)
+    if (usuarioEstaDigitando()) {
+      var btnFila = rootEl.querySelector('[data-aba="fila"] span:last-child');
+      if (btnFila) btnFila.textContent = 'Fila (' + filaEsperando().length + ')';
+      return;
+    }
+
     render();
+  }
+
+  function usuarioEstaDigitando() {
+    var el = document.activeElement;
+    if (!el || !rootEl.contains(el)) return false;
+    var tag = (el.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   }
 
   function conectarRealtime(festaId) {
@@ -422,66 +436,93 @@
     canvas.height = 1920;
     var ctx = canvas.getContext('2d');
 
-    // Fundo gradiente Dark Neon
-    var grad = ctx.createLinearGradient(0, 0, 1080, 1920);
-    grad.addColorStop(0, '#0f1b3f');
-    grad.addColorStop(0.55, '#070c1f');
-    grad.addColorStop(1, '#1a0c2e');
-    ctx.fillStyle = grad;
+    // Fundo tinta escura estilo cartaz de bar
+    ctx.fillStyle = '#16120f';
     ctx.fillRect(0, 0, 1080, 1920);
 
-    // Brilhos decorativos
-    var g1 = ctx.createRadialGradient(220, 320, 20, 220, 320, 420);
-    g1.addColorStop(0, 'rgba(56, 232, 255, 0.25)');
-    g1.addColorStop(1, 'rgba(56, 232, 255, 0)');
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, 1080, 1920);
-
-    var g2 = ctx.createRadialGradient(860, 1480, 20, 860, 1480, 460);
-    g2.addColorStop(0, 'rgba(246, 212, 56, 0.22)');
-    g2.addColorStop(1, 'rgba(246, 212, 56, 0)');
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, 1080, 1920);
-
-    // Moldura neon
-    ctx.strokeStyle = 'rgba(246, 212, 56, 0.45)';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(54, 54, 972, 1812);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#38e8ff';
-    ctx.font = '800 54px "Baloo 2", Arial, sans-serif';
-    ctx.fillText('🎤 ' + C.MARCA, 540, 210);
-
-    ctx.fillStyle = '#a6b0cc';
-    ctx.font = '700 38px Nunito, Arial, sans-serif';
-    ctx.fillText(tituloTopo, 540, 290);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 82px "Baloo 2", Arial, sans-serif';
-    ctx.fillText(cantor.slice(0, 24), 540, 620);
-
-    if (notaNum) {
-      ctx.fillStyle = '#f6d438';
-      ctx.font = '800 280px "Baloo 2", Arial, sans-serif';
-      ctx.fillText(String(notaNum), 540, 960);
-    } else {
-      ctx.fillStyle = '#f6d438';
-      ctx.font = '800 130px "Baloo 2", Arial, sans-serif';
-      ctx.fillText('🏆', 540, 900);
+    // Lâmpadas de letreiro no topo e na base
+    ctx.fillStyle = '#f0b429';
+    for (var x = 44; x < 1060; x += 48) {
+      ctx.beginPath();
+      ctx.arc(x, 38, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, 1882, 8, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    ctx.fillStyle = '#38e8ff';
-    ctx.font = '700 44px Nunito, Arial, sans-serif';
-    ctx.fillText(subtitulo.slice(0, 38), 540, 1140);
+    // Sombra dura vermelha + folha de papel creme central
+    ctx.fillStyle = '#e2432f';
+    ctx.fillRect(92, 134, 924, 1652);
+    ctx.fillStyle = '#f1e7d2';
+    ctx.fillRect(68, 110, 924, 1652);
+    ctx.strokeStyle = '#16120f';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(68, 110, 924, 1652);
 
-    ctx.fillStyle = '#f4f6fb';
-    ctx.font = '700 42px Nunito, Arial, sans-serif';
-    ctx.fillText((frase || '').slice(0, 42), 540, 1280);
+    // Faixa superior escura
+    ctx.fillStyle = '#16120f';
+    ctx.fillRect(68, 110, 924, 180);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.font = '700 32px Nunito, Arial, sans-serif';
-    ctx.fillText(estado.festa ? estado.festa.nome : 'Festa de Karaokê', 540, 1740);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f1e7d2';
+    ctx.font = '400 72px Anton, Impact, sans-serif';
+    ctx.fillText(C.MARCA, 530, 218);
+
+    ctx.fillStyle = '#f0b429';
+    ctx.font = '700 28px "Space Mono", monospace';
+    ctx.fillText(String(tituloTopo || '').toUpperCase(), 530, 266);
+
+    // Nome do cantor
+    ctx.fillStyle = '#16120f';
+    ctx.font = '400 94px Anton, Impact, sans-serif';
+    ctx.fillText(String(cantor || '').toUpperCase().slice(0, 20), 530, 520);
+
+    // Linha tracejada de ingresso
+    ctx.setLineDash([16, 12]);
+    ctx.strokeStyle = '#a89a86';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(120, 590);
+    ctx.lineTo(940, 590);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Nota gigante com sombra dura
+    if (notaNum) {
+      ctx.fillStyle = '#e2432f';
+      ctx.font = '400 340px Anton, Impact, sans-serif';
+      ctx.fillText(String(notaNum), 544, 964);
+      ctx.fillStyle = '#16120f';
+      ctx.fillText(String(notaNum), 530, 950);
+    } else {
+      ctx.fillStyle = '#e2432f';
+      ctx.font = '400 180px Anton, Impact, sans-serif';
+      ctx.fillText('1º LUGAR', 530, 880);
+    }
+
+    // Faixa mostarda da música
+    ctx.fillStyle = '#f0b429';
+    ctx.fillRect(118, 1070, 824, 110);
+    ctx.strokeStyle = '#16120f';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(118, 1070, 824, 110);
+
+    ctx.fillStyle = '#16120f';
+    ctx.font = '800 40px Archivo, Arial, sans-serif';
+    ctx.fillText(String(subtitulo || '').slice(0, 34), 530, 1138);
+
+    // Frase
+    ctx.fillStyle = '#2d2620';
+    ctx.font = '700 40px Archivo, Arial, sans-serif';
+    ctx.fillText((frase || '').slice(0, 42), 530, 1320);
+
+    // Rodapé do cartaz
+    ctx.fillStyle = '#16120f';
+    ctx.fillRect(68, 1620, 924, 142);
+    ctx.fillStyle = '#f0b429';
+    ctx.font = '700 32px "Space Mono", monospace';
+    ctx.fillText((estado.festa ? estado.festa.nome : 'Festa de Karaokê').toUpperCase().slice(0, 28), 530, 1705);
 
     var dataUrl = canvas.toDataURL('image/png');
 
@@ -781,11 +822,11 @@
     var navHtml = encerrada
       ? ''
       : '<nav class="cel-nav">' +
-        navBtn('pedir', '🔍', 'Pedir') +
-        navBtn('palco', '🎉', 'Palco') +
-        navBtn('fila', '📋', 'Fila (' + fila.length + ')') +
-        navBtn('placar', '🏆', 'Placar') +
-        (host ? navBtn('comandar', '🎛️', 'Host') : '') +
+        navBtn('pedir', iconeNav('pedir'), 'Pedir') +
+        navBtn('palco', iconeNav('palco'), 'Palco') +
+        navBtn('fila', iconeNav('fila'), 'Fila (' + fila.length + ')') +
+        navBtn('placar', iconeNav('placar'), 'Placar') +
+        (host ? navBtn('comandar', iconeNav('comandar'), 'Host') : '') +
         '</nav>';
 
     rootEl.innerHTML =
@@ -805,6 +846,15 @@
       '</div>';
 
     ligarEventosFesta();
+  }
+
+  function iconeNav(id) {
+    var s = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"';
+    if (id === 'pedir') return '<svg ' + s + '><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>';
+    if (id === 'palco') return '<svg ' + s + '><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>';
+    if (id === 'fila') return '<svg ' + s + '><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>';
+    if (id === 'placar') return '<svg ' + s + '><path d="M6 4h12v5a6 6 0 0 1-12 0V4z"/><path d="M6 6H3v2a3 3 0 0 0 3 3"/><path d="M18 6h3v2a3 3 0 0 1-3 3"/><line x1="12" y1="15" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>';
+    return '<svg ' + s + '><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>';
   }
 
   function navBtn(id, ico, label) {
@@ -913,7 +963,7 @@
       '</div>' +
       '<div class="cel-card">' +
       '<h2 class="cel-h2">📺 Mandar sticker na TV</h2>' +
-      '<p class="cel-p" style="margin-bottom:10px">Aparece animado na tela com o seu nome (100% liberado!):</p>' +
+      '<p class="cel-p" style="margin-bottom:10px">Aparece animado na tela com o seu nome:</p>' +
       '<div class="cel-stickers-grid">' + stickerBtns + '</div>' +
       '</div>'
     );
@@ -1048,7 +1098,7 @@
       };
     });
 
-    // Busca & Catálogo
+    // Busca & Catálogo (atualiza somente #listaResultados sem recriar o input — teclado nunca fecha!)
     var formBusca = document.getElementById('formBusca');
     var txtBusca = document.getElementById('txtBuscaMusica');
     if (txtBusca) {
@@ -1057,15 +1107,8 @@
         if (estado.resultadosYt !== null && !estado.termoBusca.trim()) {
           estado.resultadosYt = null;
         }
-        // Re-render só a lista se estiver filtrando catálogo local
         if (estado.resultadosYt === null) {
-          var pos = txtBusca.selectionStart;
-          render();
-          var novo = document.getElementById('txtBuscaMusica');
-          if (novo) {
-            novo.focus();
-            try { novo.setSelectionRange(pos, pos); } catch (e) {}
-          }
+          atualizarListaResultadosDom();
         }
       };
     }
@@ -1116,21 +1159,7 @@
       };
     });
 
-    // Botões + Pedir
-    var termo = (estado.termoBusca || '').trim().toLowerCase();
-    var listaCatalogo = estado.catalogo.filter(function (m) {
-      if (termo) return (m.titulo + ' ' + m.artista + ' ' + m.genero).toLowerCase().indexOf(termo) !== -1;
-      if (estado.generoAtivo === 'Mais Pedidas') return true;
-      return m.genero === estado.generoAtivo;
-    }).slice(0, 30);
-    var listaAtiva = estado.resultadosYt !== null ? estado.resultadosYt : listaCatalogo;
-
-    rootEl.querySelectorAll('[data-pedir-idx]').forEach(function (b) {
-      b.onclick = function () {
-        var m = listaAtiva[Number(b.getAttribute('data-pedir-idx'))];
-        if (m) abrirModalConfirmarMusica(m);
-      };
-    });
+    ligarBotoesPedir();
 
     // Reações & Stickers
     rootEl.querySelectorAll('[data-emoji]').forEach(function (b) {
@@ -1273,6 +1302,44 @@
 
     estado.modo = 'inicio';
     render();
+  }
+
+  function filtrarCatalogoLocal() {
+    var termo = (estado.termoBusca || '').trim().toLowerCase();
+    return estado.catalogo.filter(function (m) {
+      if (termo) return (m.titulo + ' ' + m.artista + ' ' + m.genero).toLowerCase().indexOf(termo) !== -1;
+      if (estado.generoAtivo === 'Mais Pedidas') return true;
+      return m.genero === estado.generoAtivo;
+    }).slice(0, 30);
+  }
+
+  function ligarBotoesPedir() {
+    var listaAtiva = estado.resultadosYt !== null ? estado.resultadosYt : filtrarCatalogoLocal();
+    rootEl.querySelectorAll('[data-pedir-idx]').forEach(function (b) {
+      b.onclick = function () {
+        var m = listaAtiva[Number(b.getAttribute('data-pedir-idx'))];
+        if (m) abrirModalConfirmarMusica(m);
+      };
+    });
+  }
+
+  function atualizarListaResultadosDom() {
+    var box = document.getElementById('listaResultados');
+    if (!box) return;
+    var listaExibir = estado.resultadosYt !== null ? estado.resultadosYt : filtrarCatalogoLocal();
+    var itensHtml = listaExibir
+      .map(function (m, idx) {
+        return (
+          '<div class="cel-musica-item">' +
+          '<img class="cel-thumb" loading="lazy" src="' + escapeHtml(m.thumbnail || ('https://i.ytimg.com/vi/' + m.video_id + '/mqdefault.jpg')) + '" alt="">' +
+          '<div class="cel-musica-info"><b>' + escapeHtml(m.titulo) + '</b><small>' + escapeHtml(m.artista || m.canal || m.genero || '') + '</small></div>' +
+          '<button type="button" class="cel-btn cel-btn-sm" data-pedir-idx="' + idx + '">+ Pedir</button>' +
+          '</div>'
+        );
+      })
+      .join('');
+    box.innerHTML = itensHtml || '<div class="cel-card" style="text-align:center"><p class="cel-p" style="margin:0">Não achou no catálogo? Toque em <b>▶ Buscar no YouTube</b> ali em cima!</p></div>';
+    ligarBotoesPedir();
   }
 
   iniciar();
