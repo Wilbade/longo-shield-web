@@ -4,10 +4,11 @@
 
 O projeto **WL TEC** (acessível em `https://wl.tec.br`) é uma plataforma web integrada de alta tecnologia, construída sob os padrões de Vanilla Web Standards (HTML5 Semântico, CSS3 Moderno com Glassmorphism/Dark Mode e JavaScript ES6+ modular), com Backend as a Service (BaaS) centralizado no **Supabase** (PostgreSQL, Storage buckets, Auth e Edge Functions) e proteção de borda via **Cloudflare**.
 
-O ecossistema divide-se em **três módulos operacionais isolados**:
+O ecossistema divide-se em **quatro módulos operacionais isolados**:
 1. **Módulo de Manutenção de TI & Gestão de OS de Bancada** (`/os/` e `/manutencao/`)
 2. **Módulo de Cibersegurança, Auditoria & CRM Outbound** (`wl.leads.html`, `seo-geo.html`, `preview.html`, raiz)
 3. **Módulo de Plataforma de Ofertas & Afiliados Multi-Lojas** (`/ofertas/`)
+4. **Módulo Wil Karaokê — Palco TV & Controle Mobile** (`/karaoke/`, uso pessoal & amigos, `noindex`)
 
 ---
 
@@ -20,7 +21,8 @@ Este arquivo (`blueprint.md`) é a **Fonte Única e Soberana da Verdade (SSOT)**
 - **Módulo Manutenção (`/manutencao/`)**: Landing page comercial voltada ao atendimento de notebooks e computadores no ABC Paulista, com integração ViaCEP, agendamento de Leva & Traz e gravação dual em `pre_chamados`.
 - **Módulo OS (`/os/`)**: CRM interno restrito de Ordens de Serviço (emissão de PDFs técnicos e garantias em conformidade com o CDC, assinaturas digitais, fotos de evidência no Supabase Storage e DRE financeiro).
 - **Módulo Ofertas (`/ofertas/`)**: Vitrine pública de produtos verificados (`index.html`), Comparador de Preços 4 em 1 com SEO E-E-A-T (`produto.html`) e Mesa de Operações Administrativa (`afiliados.html` / `admin-app.js`).
-- **Regra**: Cada módulo possui seu próprio escopo CSS, scripts e dependências. Nenhuma alteração no módulo de ofertas deve tocar ou interferir nos arquivos de `/os/` ou `/manutencao/`, e vice-versa.
+- **Módulo Wil Karaokê (`/karaoke/`)**: Sistema completo de karaokê para Smart TV (`tv.html`) e controle remoto no celular (`index.html`), totalmente isolado em código, estilos, tabelas `karaoke_*`, bucket `karaoke-selfies` e Edge Function `karaoke-busca-yt`, configurado como `noindex, nofollow` para uso pessoal e festas com amigos.
+- **Regra**: Cada módulo possui seu próprio escopo CSS, scripts e dependências. Nenhuma alteração em um módulo deve tocar ou interferir nos arquivos dos demais.
 
 ### 2. Regras Críticas Invioláveis do Módulo de Ofertas (`/ofertas/`)
 1. **Blindagem de Imagens e Proibição de Fallback Cruzado:**
@@ -414,3 +416,33 @@ ON afiliados_produtos FOR SELECT TO anon, authenticated USING (true);
     - **Correção Aplicada**: Parâmetro devidamente declarado como `obterFotoSeguraProduto(produto, ignorarImagemUrl = false)`, exportação explícita para `window.obterFotoSeguraProduto` e ajuste do fallback `onerror` dos cards para invocar `obterFotoSeguraProduto(p, true)`.
     - **Cache Busting**: Elevação de versão para `v=2.8` em `index.html`, `produto.html` e `afiliados.html`.
     - **Integração do Grupo VIP Oficial do WhatsApp**: Atualização universal dos links de retenção e botões "Canal VIP / Alertas" para o endereço oficial do grupo ativo (`https://chat.whatsapp.com/LxGlzba3wtfAQesw21Ujqh`), substituindo o placeholder `exemplo-wltec` em todas as vitrines e templates estáticos.
+
+---
+
+## MÓDULO 4: Wil Karaokê — Palco TV & Controle Mobile (`/karaoke/`) (2026-12-29)
+
+### 4.1 Propósito & Isolamento
+- **Objetivo**: Plataforma completa de karaokê para uso pessoal e festas com amigos (sem cadastro, sem paywall, `noindex, nofollow`), onde a Smart TV/Mi TV/Notebook vira o palco (`/karaoke/tv.html`) e cada convidado usa o celular como controle remoto (`/karaoke/index.html`) escaneando o QR Code da tela.
+- **Isolamento Estrito**: Todo o código vive exclusivamente em `/karaoke/`, com tabelas dedicadas `karaoke_*`, bucket isolado `karaoke-selfies` e Edge Function `karaoke-busca-yt`.
+
+### 4.2 Palco da TV (`/karaoke/tv.html` & `js/tv-app.js`)
+- Palco virtual `960×540` com auto-escala proporcional, suporte ao controle remoto (setas ↑↓ + OK/Enter), `Fullscreen` e `WakeLock`.
+- Fallback ES5 puro (`karaoke/tv-antiga.js`) para Smart TVs com navegadores legados.
+- QR Code client-side (`js/qr.js`) para definir anfitrião (`?c=TOKEN`), convidar amigos (`?s=CODIGO`) e trocar o anfitrião sem perder fila ou notas.
+- Player oficial YouTube IFrame (`youtube-nocookie.com`) com **detector de intervalo comercial** e **auto-recuperação de erro 101/150** (marca o vídeo no catálogo e avança a fila sem travar a festa).
+- Sincronização via **Supabase Realtime** (`postgres_changes` + `broadcast` para emojis flutuantes ao vivo, stickers animados na TV e comandos `±10s`) com fallback de sincronização a cada 6s.
+- Sistema de notas pela plateia (`60` a `100`) com 2 modos alternados de suspense de 5s (**Roleta + Rufar de Tambores** e **Termômetro de Emojis**), confete em notas ≥ 90, efeitos sonoros sintetizados via **Web Audio API** (`js/audio-fx.js`) e **Pódio Top 3** (rotativo na fila vazia e definitivo no encerramento).
+
+### 4.3 Controle Remoto Mobile (`/karaoke/index.html` & `js/celular-app.js`)
+- Entrada via QR Code ou código manual, com apelido e selfie opcional comprimida em WebP (< 80KB) via HTML5 Canvas para o bucket `karaoke-selfies`.
+- Catálogo inicial curado com **72 clássicos verificados (`embeddable = true`)** em 8 gêneros + **Busca ao vivo no YouTube** via Edge Function `karaoke-busca-yt` (cache de 7 dias em `karaoke_cache_busca`) + **colar link direto do YouTube**.
+- Fila justa por **rodadas (round-robin)** calculada atomicamente via RPC `karaoke_adicionar_pedido`, com suporte a **duplas/duetos**.
+- Reações ao vivo (`🙈 😂 🙂 👏 ❤️`) + 10 stickers animados enviados direto para a TV.
+- Painel exclusivo do **Anfitrião**: Play/Pause, Pular, `-10s` / `+10s`, Segurar contagem de 15s, Subir/Remover pedidos, Trancar fila, Remover participantes, Compartilhar link de convite e Encerrar festa.
+- Gerador de **Card PNG (`1080×1920`)** para WhatsApp/Stories de qualquer nota ou do 1º lugar do Pódio.
+
+### 4.4 Backend Supabase (`supabase/schema_karaoke.sql` & `supabase/functions/karaoke-busca-yt/index.ts`)
+- Tabelas: `karaoke_festas`, `karaoke_pessoas`, `karaoke_pedidos`, `karaoke_catalogo`, `karaoke_cache_busca` (RLS ativo; `karaoke_cache_busca` restrita a `service_role`).
+- Funções RPC (`SECURITY INVOKER`, `search_path = ''`): `karaoke_criar_festa`, `karaoke_assumir_comando`, `karaoke_adicionar_pedido`, `karaoke_avancar_palco`, `karaoke_finalizar_musica`, `karaoke_limpar_antigas`.
+- Limpeza automática via `pg_cron` (`wil_karaoke_limpeza_diaria`, diariamente às 07:00 UTC) removendo festas inativas há > 24h e cache > 14 dias.
+- Chave `YOUTUBE_API_KEY` armazenada com segurança em `config_privada` (acessada apenas pela Edge Function via `service_role`, nunca exposta no front).
