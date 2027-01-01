@@ -12,6 +12,11 @@
       'O microfone chamou: {nome}! 🎶',
       'Prepara a plateia, lá vem {nome}! 🚀',
       'Agora o show é com {nome}! ⭐',
+      'Aumenta o volume que {nome} vai destruir o refrão! 🔥',
+      'Segura o copo que é a vez de {nome}! 🍻',
+      'Sem desculpa de dor de garganta, {nome}! 😂',
+      'Larga o celular e vem pro palco, {nome}! 📱',
+      'Atenção, vizinhança: {nome} pegou o microfone! 📢',
     ],
     filaVazia: [
       'A fila zerou! Quem vai ser o próximo corajoso? 😏',
@@ -21,12 +26,15 @@
       'Só mais uma… a gente sabe que nunca é só uma 😂',
       'Aponta pra alguém na sala. Pronto, é essa pessoa! 👉',
       'O palco tá com saudade de um modão ou rockzinho! 🎶',
+      'Quem não cantar hoje paga a próxima rodada! 🍻',
+      'Microfone esfriando… cadê o artista da turma? 🎤',
     ],
     suspense: [
       'E a nota de {nome} é…',
       'A bancada da sala decidiu…',
       'Segura o coração, {nome}…',
       'Respira fundo, {nome}…',
+      'O VAR da afinação analisou {nome}…',
     ],
     coluna: [
       'Bora cantar! 🎤',
@@ -58,6 +66,8 @@
       'Perfeição! Pode largar o microfone e sair andando! 🎤⬇️',
       'CEM! Hoje a festa já tem dono! 👑',
       'Nota 100! Os vizinhos vão pedir bis! 🎉',
+      'Alguém liga pro Rock in Rio! 🎸',
+      'Profissional infiltrado na sala — assim não vale! 🎤',
     ],
     alta: [
       'Mandou muito! Já pode fechar turnê! 🎤',
@@ -67,6 +77,8 @@
       'Arrepiou geral! Merece bis! 🔁',
       'Disco de ouro garantido hoje! 🥇',
       'Até o Wi-Fi ficou mais forte depois dessa! 📶',
+      'Show de bola! Já pode cobrar couvert artístico! 💸',
+      'A caixa de som pediu autógrafo! ✍️',
     ],
     media: [
       'Mandou bem demais! 👏',
@@ -75,6 +87,8 @@
       'A galera curtiu, hein! 😎',
       'Já garantiu o convite da próxima festa! 🎟️',
       'Deu pra sentir a emoção no refrão! ✨',
+      'Mais uma gelada e já vira show internacional! 🍻',
+      'Passou de ano com louvor! 🎓',
     ],
     baixa: [
       'O importante é a coragem — e disso sobrou! 😂',
@@ -83,6 +97,11 @@
       'O microfone sobreviveu, tá ótimo! 🎤',
       'Aquecimento feito! Bora pra revanche? 🔄',
       'História garantida pro grupo dos amigos! 😅',
+      'Só por Jesus, mas a gente ama! 🤦😂',
+      'Os vizinhos já tão digitando no grupo da vizinhança… 📱',
+      'Chama o VAR da afinação! 📺',
+      'Cantar no tom é opcional, o importante é a emoção! 😂',
+      'Pelo menos ninguém desligou o disjuntor da casa! ⚡',
     ],
     'sem-voto': [
       'Ninguém votou… a plateia tava comendo salgadinho! 🥟',
@@ -90,6 +109,7 @@
       'Os jurados foram buscar gelo! 🧊',
       'Plateia hipnotizada, esqueceu o celular! 📱',
       'Nota secreta: só a TV sabe o quanto foi bom! 🤫',
+      'Os jurados tavam abastecendo o copo! 🍻',
     ],
   };
 
