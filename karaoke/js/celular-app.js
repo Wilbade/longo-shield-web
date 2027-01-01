@@ -9,6 +9,7 @@
   var escapeHtml = C.escapeHtml;
 
   var STORAGE_SESSAO = 'wil_karaoke_cel_sessao_v1';
+  var STORAGE_RASCUNHO = 'wil_karaoke_rascunho_v1';
 
   var supabase = null;
   var canalRealtime = null;
@@ -31,9 +32,11 @@
     resultadosYt: null,
     buscandoYt: false,
     avisoBusca: '',
-    // Selfie temporária antes de entrar
+    // Selfie temporária e rascunho do formulário (sobrevive à câmera/permissão no Android)
     selfieBlob: null,
     selfiePreviewUrl: '',
+    rascunhoApelido: '',
+    rascunhoNomeFesta: '',
     // Cooldowns anti-spam
     ultimoEmojiMs: 0,
     ultimoStickerMs: 0,
@@ -75,6 +78,34 @@
 
   function limparSessao() {
     try { localStorage.removeItem(STORAGE_SESSAO); } catch (e) {}
+  }
+
+  function salvarRascunhoForm() {
+    try {
+      sessionStorage.setItem(
+        STORAGE_RASCUNHO,
+        JSON.stringify({
+          apelido: estado.rascunhoApelido || '',
+          nomeFesta: estado.rascunhoNomeFesta || '',
+        })
+      );
+    } catch (e) {}
+  }
+
+  function carregarRascunhoForm() {
+    try {
+      var raw = sessionStorage.getItem(STORAGE_RASCUNHO);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && d.apelido && !estado.rascunhoApelido) estado.rascunhoApelido = d.apelido;
+      if (d && d.nomeFesta && !estado.rascunhoNomeFesta) estado.rascunhoNomeFesta = d.nomeFesta;
+    } catch (e) {}
+  }
+
+  function limparRascunhoForm() {
+    estado.rascunhoApelido = '';
+    estado.rascunhoNomeFesta = '';
+    try { sessionStorage.removeItem(STORAGE_RASCUNHO); } catch (e) {}
   }
 
   // ===================== HELPERS =====================
@@ -232,6 +263,7 @@
     estado.aba = 'pedir';
     estado.selfieBlob = null;
     estado.selfiePreviewUrl = '';
+    limparRascunhoForm();
     salvarSessao(festa.id, pessoa.id);
     // Limpa query string da URL para evitar re-envio em F5
     try {
@@ -548,13 +580,15 @@
   function renderSelfiePickerHtml() {
     return (
       '<div class="cel-row" style="margin:12px 0">' +
+      '<div id="selfiePreviewSlot">' +
       (estado.selfiePreviewUrl
         ? '<img class="cel-selfie-preview" src="' + escapeHtml(estado.selfiePreviewUrl) + '" alt="Selfie">'
         : '<div class="cel-selfie-preview">🤳</div>') +
+      '</div>' +
       '<div style="flex:1">' +
       '<label class="cel-btn cel-btn-sec cel-btn-sm" for="inputSelfie" style="width:100%">📸 Tirar / escolher selfie (opcional)</label>' +
-      '<input type="file" id="inputSelfie" accept="image/*" capture="user" style="display:none">' +
-      '<small style="display:block;color:var(--muted);margin-top:4px;font-size:12px">Aparece na TV quando você subir ao palco e no pódio!</small>' +
+      '<input type="file" id="inputSelfie" accept="image/*" style="display:none">' +
+      '<small style="display:block;color:var(--muted);margin-top:4px;font-size:12px">Aparece na TV no palco e no pódio — você também pode trocar depois!</small>' +
       '</div></div>'
     );
   }
@@ -648,7 +682,9 @@
   }
 
   function renderComandarForm() {
+    carregarRascunhoForm();
     var jaAtiva = estado.festaPreview && estado.festaPreview.estado === 'ativa';
+    var valorNomeFesta = estado.rascunhoNomeFesta || (estado.festaPreview && estado.festaPreview.nome) || 'Festa do Wil';
     rootEl.innerHTML =
       '<div class="cel-shell" style="padding-bottom:24px">' +
       '<div class="cel-header"><div class="cel-brand"><span class="cel-brand-title">👑 ' + escapeHtml(C.MARCA) + '</span><span class="cel-brand-sub">Anfitrião da Festa</span></div></div>' +
@@ -657,14 +693,28 @@
       '<p class="cel-p">' + (jaAtiva ? 'A fila e as notas continuam intactas.' : 'Dê um nome pra festa e escolha seu apelido para liberar a TV para a galera.') + '</p>' +
       (!jaAtiva
         ? '<label class="cel-label" for="txtNomeFesta">Nome da festa</label>' +
-          '<input id="txtNomeFesta" class="cel-input" maxlength="40" value="' + escapeHtml((estado.festaPreview && estado.festaPreview.nome) || 'Festa do Wil') + '" placeholder="Ex: Churrasco do Sábado">'
+          '<input id="txtNomeFesta" class="cel-input" maxlength="40" value="' + escapeHtml(valorNomeFesta) + '" placeholder="Ex: Churrasco do Sábado">'
         : '') +
       '<label class="cel-label" for="txtApelidoHost">Seu apelido</label>' +
-      '<input id="txtApelidoHost" class="cel-input" maxlength="24" placeholder="Ex: Wil">' +
+      '<input id="txtApelidoHost" class="cel-input" maxlength="24" value="' + escapeHtml(estado.rascunhoApelido) + '" placeholder="Ex: Wil">' +
       renderSelfiePickerHtml() +
       '<button type="button" id="btnConfirmarHost" class="cel-btn" style="margin-top:8px">' + (jaAtiva ? 'Assumir controle 👑' : 'Abrir a festa na TV! 🚀') + '</button>' +
       '</div></div></div>';
 
+    var inpNome = document.getElementById('txtNomeFesta');
+    if (inpNome) {
+      inpNome.oninput = function () {
+        estado.rascunhoNomeFesta = inpNome.value;
+        salvarRascunhoForm();
+      };
+    }
+    var inpApHost = document.getElementById('txtApelidoHost');
+    if (inpApHost) {
+      inpApHost.oninput = function () {
+        estado.rascunhoApelido = inpApHost.value;
+        salvarRascunhoForm();
+      };
+    }
     ligarInputSelfie();
     document.getElementById('btnConfirmarHost').onclick = async function () {
       var btn = this;
@@ -703,6 +753,7 @@
   }
 
   function renderEntrarForm() {
+    carregarRascunhoForm();
     var nomeFesta = estado.festaPreview ? estado.festaPreview.nome : 'Festa de Karaokê';
     rootEl.innerHTML =
       '<div class="cel-shell" style="padding-bottom:24px">' +
@@ -711,11 +762,18 @@
       '<h1 class="cel-h1">Entrar em <em>' + escapeHtml(nomeFesta) + '</em></h1>' +
       '<p class="cel-p">Escolha seu apelido para pedir músicas e mandar reações na TV.</p>' +
       '<label class="cel-label" for="txtApelidoGuest">Seu apelido</label>' +
-      '<input id="txtApelidoGuest" class="cel-input" maxlength="24" placeholder="Como a galera te chama?">' +
+      '<input id="txtApelidoGuest" class="cel-input" maxlength="24" value="' + escapeHtml(estado.rascunhoApelido) + '" placeholder="Como a galera te chama?">' +
       renderSelfiePickerHtml() +
       '<button type="button" id="btnConfirmarGuest" class="cel-btn" style="margin-top:8px">Entrar na festa! 🎤</button>' +
       '</div></div></div>';
 
+    var inpApGuest = document.getElementById('txtApelidoGuest');
+    if (inpApGuest) {
+      inpApGuest.oninput = function () {
+        estado.rascunhoApelido = inpApGuest.value;
+        salvarRascunhoForm();
+      };
+    }
     ligarInputSelfie();
     document.getElementById('btnConfirmarGuest').onclick = async function () {
       var btn = this;
@@ -783,11 +841,91 @@
       try {
         estado.selfieBlob = await C.comprimirSelfieWebP(file);
         estado.selfiePreviewUrl = URL.createObjectURL(estado.selfieBlob);
-        render();
+        // Atualiza somente o preview sem recriar o formulário (preserva apelido e nome da festa!)
+        var slot = document.getElementById('selfiePreviewSlot');
+        if (slot) {
+          slot.innerHTML = '<img class="cel-selfie-preview" src="' + escapeHtml(estado.selfiePreviewUrl) + '" alt="Selfie">';
+        }
+        mostrarToast('📸 Selfie pronta!');
       } catch (e) {
         mostrarToast('Não foi possível ler essa foto.');
       }
     };
+  }
+
+  function abrirModalPerfilSelfie() {
+    if (!estado.festa || !estado.pessoa) return;
+    var fotoAtual = estado.pessoa.avatar_url;
+    modalRootEl.innerHTML =
+      '<div class="cel-modal-bg" id="modalPerfilBg">' +
+      '<div class="cel-modal" style="text-align:center">' +
+      '<h2 class="cel-h2">📸 Sua foto na TV</h2>' +
+      '<p class="cel-p">Sua selfie aparece na tela quando você sobe ao palco e no pódio.</p>' +
+      '<div id="perfilSelfieSlot" style="display:flex;justify-content:center;margin:12px 0 16px">' +
+      (fotoAtual
+        ? '<img class="cel-selfie-preview" style="width:112px;height:112px" src="' + escapeHtml(fotoAtual) + '" alt="Sua selfie">'
+        : '<div class="cel-selfie-preview" style="width:112px;height:112px;font-size:44px">' + escapeHtml(C.inicialApelido(estado.pessoa.apelido)) + '</div>') +
+      '</div>' +
+      '<label class="cel-btn" for="inputSelfieDentro" id="lblSelfieDentro" style="margin-bottom:10px">📸 ' + (fotoAtual ? 'Trocar selfie' : 'Tirar / escolher selfie') + '</label>' +
+      '<input type="file" id="inputSelfieDentro" accept="image/*" style="display:none">' +
+      '<div class="cel-row">' +
+      (fotoAtual ? '<button type="button" class="cel-btn cel-btn-danger" id="btnRemoverSelfieDentro">Remover foto</button>' : '') +
+      '<button type="button" class="cel-btn cel-btn-sec" id="btnFecharPerfil">Fechar</button>' +
+      '</div></div></div>';
+
+    document.getElementById('modalPerfilBg').onclick = function (e) {
+      if (e.target.id === 'modalPerfilBg') modalRootEl.innerHTML = '';
+    };
+    document.getElementById('btnFecharPerfil').onclick = function () {
+      modalRootEl.innerHTML = '';
+    };
+
+    var inpDentro = document.getElementById('inputSelfieDentro');
+    if (inpDentro) {
+      inpDentro.onchange = async function () {
+        var file = inpDentro.files && inpDentro.files[0];
+        if (!file) return;
+        var lbl = document.getElementById('lblSelfieDentro');
+        if (lbl) lbl.textContent = '⏳ Enviando selfie…';
+        try {
+          var blob = await C.comprimirSelfieWebP(file);
+          var nomeArq = estado.festa.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.webp';
+          var up = await supabase.storage
+            .from(C.BUCKET_SELFIES)
+            .upload(nomeArq, blob, { contentType: 'image/webp', upsert: true });
+          if (up.error) throw up.error;
+          var pub = supabase.storage.from(C.BUCKET_SELFIES).getPublicUrl(nomeArq);
+          var novaUrl = pub && pub.data ? pub.data.publicUrl : null;
+          if (!novaUrl) throw new Error('URL inválida');
+          var rUpd = await supabase
+            .from('karaoke_pessoas')
+            .update({ avatar_url: novaUrl })
+            .eq('id', estado.pessoa.id)
+            .select()
+            .single();
+          if (rUpd.error) throw rUpd.error;
+          estado.pessoa = rUpd.data;
+          modalRootEl.innerHTML = '';
+          mostrarToast('📸 Selfie atualizada na TV!');
+          await atualizarEstadoFesta();
+        } catch (err) {
+          if (lbl) lbl.textContent = '📸 Tentar novamente';
+          mostrarToast('Não foi possível enviar a foto agora.');
+        }
+      };
+    }
+
+    var btnRem = document.getElementById('btnRemoverSelfieDentro');
+    if (btnRem) {
+      btnRem.onclick = async function () {
+        btnRem.disabled = true;
+        await supabase.from('karaoke_pessoas').update({ avatar_url: null }).eq('id', estado.pessoa.id);
+        estado.pessoa.avatar_url = null;
+        modalRootEl.innerHTML = '';
+        mostrarToast('Foto removida.');
+        await atualizarEstadoFesta();
+      };
+    }
   }
 
   // ===================== TELA PRINCIPAL DENTRO DA FESTA =====================
@@ -836,7 +974,7 @@
       '<span class="cel-brand-title">' + escapeHtml(estado.festa.nome) + '</span>' +
       '<span class="cel-brand-sub">Sala ' + escapeHtml(estado.festa.codigo) + ' · ' + estado.pessoas.length + ' na festa</span>' +
       '</div>' +
-      '<div class="cel-user-pill">' + avatarCelHtml(estado.pessoa.apelido, estado.pessoa.avatar_url) + '<span>' + (host ? '👑 ' : '') + escapeHtml(estado.pessoa.apelido) + '</span></div>' +
+      '<button type="button" id="btnMeuPerfil" class="cel-user-pill" title="Tirar ou trocar selfie" style="border:none">' + avatarCelHtml(estado.pessoa.apelido, estado.pessoa.avatar_url) + '<span>' + (host ? '👑 ' : '') + escapeHtml(estado.pessoa.apelido) + (estado.pessoa.avatar_url ? '' : ' 📷') + '</span></button>' +
       '</header>' +
       '<main class="cel-main">' +
       bannerVez +
@@ -1091,6 +1229,11 @@
 
   // ===================== EVENTOS DENTRO DA FESTA =====================
   function ligarEventosFesta() {
+    var btnPerfil = document.getElementById('btnMeuPerfil');
+    if (btnPerfil) {
+      btnPerfil.onclick = function () { abrirModalPerfilSelfie(); };
+    }
+
     rootEl.querySelectorAll('[data-aba]').forEach(function (btn) {
       btn.onclick = function () {
         estado.aba = btn.getAttribute('data-aba');
