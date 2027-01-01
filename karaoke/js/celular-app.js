@@ -130,7 +130,7 @@
       .select('video_id, titulo, artista, genero, thumbnail, popularidade')
       .eq('embeddable', true)
       .order('popularidade', { ascending: false })
-      .limit(150);
+      .limit(220);
     if (!res.error && res.data) {
       estado.catalogo = res.data;
     }
@@ -268,7 +268,7 @@
         estado.resultadosYt = [];
       } else {
         estado.resultadosYt = Array.isArray(data.resultados) ? data.resultados : [];
-        estado.avisoBusca = data.aviso || (estado.resultadosYt.length === 0 ? 'Nenhum vídeo liberado encontrado para essa busca.' : '');
+        estado.avisoBusca = data.aviso || (estado.resultadosYt.length === 0 ? 'Esta música não está disponível em versão karaokê no momento.' : '');
       }
       render();
     } catch (err) {

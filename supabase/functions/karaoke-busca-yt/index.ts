@@ -46,9 +46,44 @@ function decodificarHtml(str: string): string {
     .trim();
 }
 
+const RE_KARAOKE_POSITIVO =
+  /karaok[eê]|videok[eê]|playback|instrumental|sing\s*king|karafun|cante\s*junto|backing\s*track|sem\s*voz/i;
+const RE_CLIPE_OFICIAL =
+  /clipe\s*oficial|official\s*(music\s*)?video|v[ií]deo\s*oficial|audio\s*oficial|official\s*audio/i;
+const RE_CANAL_OFICIAL_ARTISTA = /vevo$|-\s*topic$/i;
+
+function ehVideoKaraokeReal(rawTitle: string, channelTitle: string): boolean {
+  const t = decodificarHtml(rawTitle);
+  const c = decodificarHtml(channelTitle);
+
+  // Bloqueia canais oficiais de gravadora/artista (VEVO / - Topic) exceto se título disser explicitamente karaokê/instrumental
+  if (RE_CANAL_OFICIAL_ARTISTA.test(c) && !/karaok[eê]|videok[eê]|instrumental/i.test(t)) {
+    return false;
+  }
+
+  // Bloqueia clipes oficiais / áudios oficiais sem indicação explícita de karaokê no título
+  if (RE_CLIPE_OFICIAL.test(t) && !/karaok[eê]|videok[eê]|playback|instrumental/i.test(t)) {
+    return false;
+  }
+
+  // Exige sinal explícito de karaokê no título ou no nome do canal
+  return RE_KARAOKE_POSITIVO.test(t) || RE_KARAOKE_POSITIVO.test(c);
+}
+
+function pontuarRelevanciaKaraoke(rawTitle: string, channelTitle: string): number {
+  let score = 0;
+  if (/karaok[eê]|videok[eê]/i.test(rawTitle)) score += 10;
+  if (/karaok[eê]|videok[eê]|sing\s*king|karafun/i.test(channelTitle)) score += 6;
+  if (/playback|instrumental/i.test(rawTitle)) score += 3;
+  return score;
+}
+
 function separarTituloArtista(rawTitle: string, channelTitle: string) {
   const clean = decodificarHtml(rawTitle)
-    .replace(/\[?\(?\s*(karaok[eê]|playback|instrumental|letra|lyrics|hd|4k|oficial|official|vers[aã]o karaok[eê]|com letra)\s*\)?\]?/gi, "")
+    .replace(
+      /\[?\(?\s*(karaok[eê]|videok[eê]|playback|instrumental|letra|lyrics|hd|4k|oficial|official|vers[aã]o\s*karaok[eê]|com\s*letra|sem\s*voz|original)\s*\)?\]?/gi,
+      ""
+    )
     .replace(/\s*\|\s*.*$/, "")
     .replace(/\s{2,}/g, " ")
     .replace(/^[\s\-–—|:]+|[\s\-–—|:]+$/g, "")
@@ -72,9 +107,18 @@ function normalizarTermo(q: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/^karaoke\s*[-–—:]?\s*/i, "")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function montarQueryKaraoke(query: string): string {
+  const limpa = query
+    .trim()
+    .replace(/^karaok[eê]\s*[-–—:]?\s*/i, "")
+    .trim();
+  return `karaokê - ${limpa}`;
 }
 
 async function obterYoutubeKey(supabase: ReturnType<typeof createClient>): Promise<string> {
@@ -91,7 +135,12 @@ async function obterYoutubeKey(supabase: ReturnType<typeof createClient>): Promi
   return (data?.chave_valor || "").trim();
 }
 
-async function buscarPorIds(ids: string[], apiKey: string, generoDefault = "YouTube") {
+async function buscarPorIds(
+  ids: string[],
+  apiKey: string,
+  generoDefault = "YouTube",
+  exigirKaraoke = true
+) {
   if (!ids.length) return [];
   const vUrl =
     `https://www.googleapis.com/youtube/v3/videos?part=snippet,status,contentDetails` +
@@ -107,9 +156,16 @@ async function buscarPorIds(ids: string[], apiKey: string, generoDefault = "YouT
   for (const item of items) {
     if (item.status?.embeddable !== true) continue;
     const dur = parseIsoDurationSeconds(item.contentDetails?.duration || "");
-    if (dur > 0 && (dur < 45 || dur > 720)) continue;
+    if (dur > 0 && (dur < 45 || dur > 660)) continue;
     const sn = item.snippet || {};
-    const { titulo, artista } = separarTituloArtista(sn.title || "", sn.channelTitle || "");
+    const rawTitle = sn.title || "";
+    const channelTitle = sn.channelTitle || "";
+
+    if (exigirKaraoke && !ehVideoKaraokeReal(rawTitle, channelTitle)) {
+      continue;
+    }
+
+    const { titulo, artista } = separarTituloArtista(rawTitle, channelTitle);
     const thumb =
       sn.thumbnails?.medium?.url ||
       sn.thumbnails?.high?.url ||
@@ -122,15 +178,15 @@ async function buscarPorIds(ids: string[], apiKey: string, generoDefault = "YouT
       genero: generoDefault,
       thumbnail: thumb,
       duracao_s: dur,
-      canal: decodificarHtml(sn.channelTitle || ""),
+      canal: decodificarHtml(channelTitle),
+      _score: pontuarRelevanciaKaraoke(rawTitle, channelTitle),
     });
   }
   return out;
 }
 
-async function buscarYoutube(query: string, apiKey: string, maxResults = 12, generoDefault = "YouTube") {
-  const temKaraoke = /karaok|playback|instrumental/i.test(query);
-  const qFinal = temKaraoke ? query : `${query} karaoke`;
+async function buscarYoutube(query: string, apiKey: string, maxResults = 20, generoDefault = "YouTube") {
+  const qFinal = montarQueryKaraoke(query);
   const sUrl =
     `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video` +
     `&videoEmbeddable=true&maxResults=${maxResults}&relevanceLanguage=pt&regionCode=BR` +
@@ -147,10 +203,16 @@ async function buscarYoutube(query: string, apiKey: string, maxResults = 12, gen
     .filter((id: string | undefined): id is string => Boolean(id));
 
   if (!ids.length) return [];
-  const validos = await buscarPorIds(ids, apiKey, generoDefault);
-  // Preserva ordem de relevância da busca
-  const map = new Map(validos.map((v) => [v.video_id, v]));
-  return ids.map((id) => map.get(id)).filter((v): v is NonNullable<typeof v> => Boolean(v));
+  const validos = await buscarPorIds(ids, apiKey, generoDefault, true);
+  const ordemMap = new Map(ids.map((id, i) => [id, i]));
+
+  return validos
+    .sort((a, b) => {
+      if (b._score !== a._score) return b._score - a._score;
+      return (ordemMap.get(a.video_id) ?? 99) - (ordemMap.get(b.video_id) ?? 99);
+    })
+    .slice(0, 12)
+    .map(({ _score: _unused, ...rest }) => rest);
 }
 
 Deno.serve(async (req: Request) => {
@@ -182,21 +244,21 @@ Deno.serve(async (req: Request) => {
 
     const apiKey = await obterYoutubeKey(supabase);
 
-    // 1. Resolver link direto do YouTube (custo 1 unidade ou oEmbed grátis)
+    // 1. Link direto colado pelo usuário (aceita o vídeo escolhido desde que embeddable)
     const directId = extrairVideoId(urlParam || q);
     if (directId) {
       if (apiKey) {
-        const found = await buscarPorIds([directId], apiKey, "YouTube");
+        const found = await buscarPorIds([directId], apiKey, "YouTube", false);
         if (found.length > 0) {
-          return jsonRes({ fonte: "youtube_url", resultados: found });
+          const limpo = found.map(({ _score: _unused, ...rest }) => rest);
+          return jsonRes({ fonte: "youtube_url", resultados: limpo });
         }
         return jsonRes({
           fonte: "youtube_url",
           resultados: [],
-          aviso: "Este vídeo bloqueia reprodução fora do YouTube (embed desativado pelo canal). Tente outra versão!",
+          aviso: "Este vídeo não está disponível para tocar na TV (embed bloqueado pelo canal).",
         });
       }
-      // Fallback oEmbed sem API key
       const oe = await fetch(
         `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${directId}&format=json`
       );
@@ -216,12 +278,12 @@ Deno.serve(async (req: Request) => {
           }],
         });
       }
-      return jsonRes({ fonte: "oembed", resultados: [], aviso: "Vídeo não encontrado no YouTube." });
+      return jsonRes({ fonte: "oembed", resultados: [], aviso: "Esta música não está disponível." });
     }
 
-    // 2. Seed controlado de catálogo por gênero
+    // 2. Seed de catálogo por gênero (sempre com prefixo "karaokê - " e filtro estrito de karaokê real)
     if (seedGenero && seedQuery && apiKey) {
-      const encontrados = await buscarYoutube(seedQuery, apiKey, 10, seedGenero);
+      const encontrados = await buscarYoutube(seedQuery, apiKey, 20, seedGenero);
       if (encontrados.length > 0) {
         const rows = encontrados.map((item, idx) => ({
           video_id: item.video_id,
@@ -235,10 +297,16 @@ Deno.serve(async (req: Request) => {
         }));
         await supabase.from("karaoke_catalogo").upsert(rows, { onConflict: "video_id" });
       }
-      return jsonRes({ fonte: "seed", genero: seedGenero, inseridos: encontrados.length, resultados: encontrados });
+      return jsonRes({
+        fonte: "seed",
+        genero: seedGenero,
+        queryUsada: montarQueryKaraoke(seedQuery),
+        inseridos: encontrados.length,
+        resultados: encontrados,
+      });
     }
 
-    // 3. Busca textual normal com cache inteligente de 7 dias no Postgres
+    // 3. Busca textual com prefixo obrigatório "karaokê - " + cache 7 dias
     const termoNorm = normalizarTermo(q);
     if (termoNorm.length < 2) {
       return jsonRes({ fonte: "vazio", resultados: [] });
@@ -260,36 +328,41 @@ Deno.serve(async (req: Request) => {
       return jsonRes({
         fonte: "sem_chave",
         resultados: [],
-        aviso: "Chave da API do YouTube ainda não configurada. Cole o link direto do YouTube!",
+        aviso: "Busca no YouTube temporariamente indisponível.",
       }, 200);
     }
 
-    const resultados = await buscarYoutube(q.trim(), apiKey, 12, "YouTube");
+    const resultados = await buscarYoutube(q.trim(), apiKey, 20, "YouTube");
 
-    if (resultados.length > 0) {
-      await supabase.from("karaoke_cache_busca").upsert({
-        termo_normalizado: termoNorm,
-        resultados_json: resultados,
-        atualizado_em: new Date().toISOString(),
-      }, { onConflict: "termo_normalizado" });
-
-      // Enriquece catálogo local silenciosamente com os 3 primeiros resultados embeddables
-      const topCatalogo = resultados.slice(0, 3).map((item) => ({
-        video_id: item.video_id,
-        titulo: item.titulo,
-        artista: item.artista,
-        genero: "YouTube",
-        thumbnail: item.thumbnail,
-        popularidade: 20,
-        embeddable: true,
-        origem: "youtube_cache",
-      }));
-      await supabase
-        .from("karaoke_catalogo")
-        .upsert(topCatalogo, { onConflict: "video_id", ignoreDuplicates: true });
+    if (resultados.length === 0) {
+      return jsonRes({
+        fonte: "youtube",
+        resultados: [],
+        aviso: "Esta música não está disponível em versão karaokê no momento.",
+      });
     }
 
-    return jsonRes({ fonte: "youtube", resultados });
+    await supabase.from("karaoke_cache_busca").upsert({
+      termo_normalizado: termoNorm,
+      resultados_json: resultados,
+      atualizado_em: new Date().toISOString(),
+    }, { onConflict: "termo_normalizado" });
+
+    const topCatalogo = resultados.slice(0, 3).map((item) => ({
+      video_id: item.video_id,
+      titulo: item.titulo,
+      artista: item.artista,
+      genero: "YouTube",
+      thumbnail: item.thumbnail,
+      popularidade: 20,
+      embeddable: true,
+      origem: "youtube_cache",
+    }));
+    await supabase
+      .from("karaoke_catalogo")
+      .upsert(topCatalogo, { onConflict: "video_id", ignoreDuplicates: true });
+
+    return jsonRes({ fonte: "youtube", queryUsada: montarQueryKaraoke(q), resultados });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return jsonRes({ erro: msg, resultados: [] }, 500);
