@@ -586,8 +586,8 @@
         : '<div class="cel-selfie-preview">🤳</div>') +
       '</div>' +
       '<div style="flex:1">' +
-      '<label class="cel-btn cel-btn-sec cel-btn-sm" for="inputSelfie" style="width:100%">📸 Tirar / escolher selfie (opcional)</label>' +
-      '<input type="file" id="inputSelfie" accept="image/*" style="display:none">' +
+      '<label class="cel-btn cel-btn-sec cel-btn-sm" for="inputSelfie" style="width:100%">📸 Tirar selfie (opcional)</label>' +
+      '<input type="file" id="inputSelfie" accept="image/*" capture="user" style="display:none">' +
       '<small style="display:block;color:var(--muted);margin-top:4px;font-size:12px">Aparece na TV no palco e no pódio — você também pode trocar depois!</small>' +
       '</div></div>'
     );
@@ -866,8 +866,8 @@
         ? '<img class="cel-selfie-preview" style="width:112px;height:112px" src="' + escapeHtml(fotoAtual) + '" alt="Sua selfie">'
         : '<div class="cel-selfie-preview" style="width:112px;height:112px;font-size:44px">' + escapeHtml(C.inicialApelido(estado.pessoa.apelido)) + '</div>') +
       '</div>' +
-      '<label class="cel-btn" for="inputSelfieDentro" id="lblSelfieDentro" style="margin-bottom:10px">📸 ' + (fotoAtual ? 'Trocar selfie' : 'Tirar / escolher selfie') + '</label>' +
-      '<input type="file" id="inputSelfieDentro" accept="image/*" style="display:none">' +
+      '<label class="cel-btn" for="inputSelfieDentro" id="lblSelfieDentro" style="margin-bottom:10px">📸 ' + (fotoAtual ? 'Tirar nova selfie' : 'Tirar selfie') + '</label>' +
+      '<input type="file" id="inputSelfieDentro" accept="image/*" capture="user" style="display:none">' +
       '<div class="cel-row">' +
       (fotoAtual ? '<button type="button" class="cel-btn cel-btn-danger" id="btnRemoverSelfieDentro">Remover foto</button>' : '') +
       '<button type="button" class="cel-btn cel-btn-sec" id="btnFecharPerfil">Fechar</button>' +
