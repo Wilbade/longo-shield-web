@@ -12,16 +12,16 @@
   var EMOJIS = ['🙈', '😂', '🙂', '👏', '❤️'];
 
   var STICKERS_TV = [
-    { id: 'fogo', emoji: '🔥', texto: 'Tá pegando fogo!', cor: '#ff6b4a' },
-    { id: 'show', emoji: '👏', texto: 'Que show!', cor: '#4ee39c' },
-    { id: 'nota100', emoji: '💯', texto: 'Nota 100!', cor: '#f6d438' },
-    { id: 'voz', emoji: '🎤', texto: 'Que vozeirão!', cor: '#38e8ff' },
-    { id: 'dancar', emoji: '🕺', texto: 'Bora dançar!', cor: '#c084fc' },
-    { id: 'sofrencia', emoji: '💔', texto: 'Sofrência pesada!', cor: '#ff5fa2' },
-    { id: 'emocao', emoji: '😭', texto: 'Me emocionei!', cor: '#60a5fa' },
-    { id: 'errou', emoji: '😂', texto: 'Errou a letra!', cor: '#fbbf24' },
-    { id: 'saude', emoji: '🍻', texto: 'Saúde!', cor: '#34d399' },
-    { id: 'lenda', emoji: '👑', texto: 'Lenda da festa!', cor: '#f59e0b' },
+    { id: 'fogo', emoji: '🔥', texto: 'Tá pegando fogo!', cor: '#e2432f', votos: ['❤️', '❤️'] },
+    { id: 'show', emoji: '👏', texto: 'Show de Bola!', cor: '#2f8f83', votos: ['👏', '👏'] },
+    { id: 'nota100', emoji: '💯', texto: 'Nota 100!', cor: '#f0b429', votos: ['❤️', '❤️'] },
+    { id: 'voz', emoji: '🎤', texto: 'Profissional não vale!', cor: '#2f8f83', votos: ['❤️', '❤️'] },
+    { id: 'dancar', emoji: '🤦', texto: 'Só por Jesus!', cor: '#e2432f', votos: ['🙈', '🙈'] },
+    { id: 'sofrencia', emoji: '💔', texto: 'Sofrência pesada!', cor: '#e2432f', votos: ['👏', '🙂'] },
+    { id: 'emocao', emoji: '😭', texto: 'Me emocionei!', cor: '#2f8f83', votos: ['👏', '👏'] },
+    { id: 'errou', emoji: '😂', texto: 'Errou a letra!', cor: '#f0b429', votos: ['😂', '🙈'] },
+    { id: 'saude', emoji: '😭', texto: 'Se chorar, a pontuação dobra!', cor: '#f0b429', votos: ['❤️', '❤️'] },
+    { id: 'lenda', emoji: '👑', texto: 'Lenda da festa!', cor: '#f0b429', votos: ['❤️', '❤️'] },
   ];
 
   var GENEROS = [

@@ -84,9 +84,7 @@ body.modo-tv {
   height: 540px;
   transform-origin: top left;
   background-color: var(--ink);
-  background-image:
-    var(--grain),
-    radial-gradient(ellipse 60% 55% at 50% -10%, rgba(240, 180, 41, 0.13), transparent 70%);
+  background-image: radial-gradient(ellipse 60% 55% at 50% -10%, rgba(240, 180, 41, 0.13), transparent 70%);
   overflow: hidden;
 }
 
@@ -490,6 +488,10 @@ body.modo-tv {
   align-items: center;
   gap: 12px;
   text-align: center;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  z-index: 6;
 }
 .tv-coluna-convite {
   font-family: var(--font-display);
@@ -552,6 +554,10 @@ body.modo-tv {
   gap: 12px;
   font-size: 19px;
   font-weight: 800;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  z-index: 6;
 }
 .tv-faixa em { background: var(--red); color: var(--paper); }
 .tv-faixa .tv-avatar { border-width: 2px; box-shadow: none; }

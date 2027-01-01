@@ -285,6 +285,14 @@
   function mostrarStickerNaTv(stickerId, apelido) {
     var st = C.STICKERS_TV.find(function (s) { return s.id === stickerId; });
     if (!st) return;
+    // Reflete o card diretamente na pontuação da música atual (peso definido no card)
+    if (Array.isArray(st.votos)) {
+      st.votos.forEach(function (em) {
+        if (C.EMOJIS.indexOf(em) !== -1) {
+          estado.emojisMusicaAtual[em] = (estado.emojisMusicaAtual[em] || 0) + 1;
+        }
+      });
+    }
     A.campainha();
     clearTimeout(timerSticker);
     stickerSlotEl.innerHTML =

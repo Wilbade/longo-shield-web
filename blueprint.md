@@ -438,7 +438,7 @@ ON afiliados_produtos FOR SELECT TO anon, authenticated USING (true);
 - Entrada via QR Code ou código manual, com apelido e selfie opcional comprimida em WebP (< 80KB) via HTML5 Canvas para o bucket `karaoke-selfies`.
 - Catálogo inicial curado com **clássicos 100% karaokê verificados (`embeddable = true`)** em 8 gêneros (Rock Nacional, Rock Internacional, Anos 80/90, Sertanejo, Pagode, MPB, Pop e Infantil) + **Busca ao vivo no YouTube** via Edge Function `karaoke-busca-yt` com **prefixo obrigatório `"karaokê - "`**, **filtro anti-clipe-oficial** (rejeita canais VEVO/Topic e clipes oficiais sem karaokê, exibindo *"Esta música não está disponível em versão karaokê no momento"* quando não encontra) e cache de 7 dias em `karaoke_cache_busca` + **colar link direto do YouTube** (atualização cirúrgica de `#listaResultados` e trava `usuarioEstaDigitando()` para nunca fechar o teclado mobile).
 - Fila justa por **rodadas (round-robin)** calculada atomicamente via RPC `karaoke_adicionar_pedido`, com suporte a **duplas/duetos**.
-- Reações ao vivo (`🙈 😂 🙂 👏 ❤️`) + 10 stickers animados enviados direto para a TV + ícones SVG na barra de navegação inferior.
+- Reações ao vivo (`🙈 😂 🙂 👏 ❤️`) + 10 stickers animados enviados direto para a TV (com peso direto na pontuação final: cards de elogio somam forte e cards de zoeira derrubam a nota) + ícones SVG na barra de navegação inferior.
 - Painel exclusivo do **Anfitrião**: Play/Pause, Pular, `-10s` / `+10s`, Segurar contagem de 15s, Subir/Remover pedidos, Trancar fila, Remover participantes, Compartilhar link de convite e Encerrar festa.
 - Gerador de **Card PNG (`1080×1920`)** estilo cartaz/ingresso para WhatsApp/Stories de qualquer nota ou do 1º lugar do Pódio.
 
