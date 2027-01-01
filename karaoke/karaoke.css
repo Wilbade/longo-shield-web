@@ -53,9 +53,11 @@ em {
   display: inline-block;
   color: var(--ink);
   background: var(--mustard);
-  line-height: 1.02;
-  padding: 0.04em 0.16em;
-  margin: 0.04em 0;
+  line-height: 1.06;
+  padding: 0.02em 0.16em;
+  margin: 0.03em 0;
+  max-width: 100%;
+  vertical-align: baseline;
 }
 a { color: var(--mustard); text-underline-offset: 3px; }
 button { font-family: inherit; cursor: pointer; }
@@ -172,27 +174,30 @@ body.modo-tv {
 
 .tv-centro {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 40px;
+  gap: 28px;
 }
 
 .tv-pilha {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 520px;
+  gap: 10px;
+  min-width: 0;
+  max-width: 500px;
 }
 
 .tv-grande {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 54px;
-  line-height: 1.18;
+  font-size: 48px;
+  line-height: 1.24;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  overflow-wrap: break-word;
 }
 
 .tv-medio {
@@ -384,32 +389,37 @@ body.modo-tv {
 /* Chamando cantor */
 .tv-chamada {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 36px;
+  gap: 24px;
 }
 .tv-vez {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 50px;
-  line-height: 1.18;
+  font-size: 44px;
+  line-height: 1.24;
   text-transform: uppercase;
+  overflow-wrap: break-word;
 }
 .tv-musica-box {
-  margin-top: 10px;
-  padding: 12px 16px;
+  margin-top: 8px;
+  padding: 10px 14px;
   background: var(--paper);
   color: var(--ink);
   border-left: 8px solid var(--red);
-  max-width: 480px;
+  max-width: 460px;
 }
 .tv-musica-titulo {
-  display: block;
-  font-size: 23px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 21px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .tv-musica-artista {
   display: block;
@@ -559,7 +569,7 @@ body.modo-tv {
   -webkit-backface-visibility: hidden;
   z-index: 6;
 }
-.tv-faixa em { background: var(--red); color: var(--paper); }
+.tv-faixa em { background: var(--red); color: var(--paper); padding: 2px 8px; line-height: 1.1; margin: 0; }
 .tv-faixa .tv-avatar { border-width: 2px; box-shadow: none; }
 .tv-faixa-esq {
   display: flex;
@@ -638,16 +648,16 @@ body.modo-tv {
 /* Nota */
 .tv-nota-num {
   font-family: var(--font-display);
-  font-size: 150px;
-  line-height: 0.9;
+  font-size: 136px;
+  line-height: 0.94;
   color: var(--mustard);
   text-shadow: 7px 7px 0 var(--red);
   letter-spacing: 2px;
 }
 .tv-nota-quem {
   font-family: var(--font-display);
-  font-size: 36px;
-  line-height: 1.05;
+  font-size: 34px;
+  line-height: 1.26;
   text-transform: uppercase;
 }
 .tv-nota-frase {
@@ -698,41 +708,45 @@ body.modo-tv {
 /* Pódio */
 .tv-podio-wrap {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 10px;
+}
+.tv-podio-wrap .tv-grande {
+  font-size: 42px;
 }
 .tv-degraus {
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 18px;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 .tv-degrau {
   width: 200px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .tv-degrau-bloco {
   width: 100%;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 8px;
+  padding-top: 6px;
   font-family: var(--font-display);
-  font-size: 54px;
+  font-size: 48px;
   color: var(--ink);
   border: 3px solid var(--ink);
   box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5);
 }
-.tv-degrau-1 .tv-degrau-bloco { height: 136px; background: var(--mustard); }
-.tv-degrau-2 .tv-degrau-bloco { height: 100px; background: var(--paper); }
-.tv-degrau-3 .tv-degrau-bloco { height: 74px; background: var(--red); color: var(--paper); }
+.tv-degrau-1 .tv-degrau-bloco { height: 112px; background: var(--mustard); }
+.tv-degrau-2 .tv-degrau-bloco { height: 82px; background: var(--paper); }
+.tv-degrau-3 .tv-degrau-bloco { height: 58px; background: var(--red); color: var(--paper); }
 .tv-degrau-nome {
   font-family: var(--font-display);
   font-size: 24px;
